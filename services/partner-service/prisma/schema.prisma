@@ -1,0 +1,33 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Partner {
+  id          String   @id @default(uuid())
+  name        String
+  apiKeyHash  String   @unique
+  isActive    Boolean  @default(true)
+  rateLimit   Int      @default(1000)
+  webhookUrl  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requests    PartnerRequestLog[]
+}
+
+model PartnerRequestLog {
+  id          String   @id @default(uuid())
+  partnerId   String
+  endpoint    String
+  itemCount   Int      @default(1)
+  statusCode  Int
+  createdAt   DateTime @default(now())
+  partner     Partner  @relation(fields: [partnerId], references: [id])
+
+  @@index([partnerId])
+}

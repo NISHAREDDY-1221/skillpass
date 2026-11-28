@@ -1,0 +1,33 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum CertificateStatus {
+  ISSUED
+  REVOKED
+  SUPERSEDED
+}
+
+model Certificate {
+  id                 String            @id @default(uuid())
+  certificateNumber  String            @unique
+  candidateId        String
+  candidateName      String
+  courseCode         String
+  workflowId         String            @unique
+  status             CertificateStatus @default(ISSUED)
+  qrCodeUrl          String
+  pdfUrl             String
+  metadata           Json?
+  issuedAt           DateTime          @default(now())
+  revocationReason   String?
+  revokedAt          DateTime?
+
+  @@index([candidateId])
+  @@index([certificateNumber])
+}

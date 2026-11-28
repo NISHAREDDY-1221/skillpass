@@ -1,0 +1,36 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+model NotificationLog {
+  id           String              @id @default(uuid())
+  recipient    String
+  channel      NotificationChannel
+  templateId   String
+  content      String
+  status       NotificationStatus  @default(PENDING)
+  retryCount   Int                 @default(0)
+  sentAt       DateTime?
+  errorMessage String?
+  createdAt    DateTime            @default(now())
+
+  @@index([recipient])
+  @@index([status])
+}

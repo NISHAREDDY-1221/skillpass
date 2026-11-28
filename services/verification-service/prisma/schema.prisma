@@ -1,0 +1,35 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model VerificationRecord {
+  id                 String   @id @default(uuid())
+  certificateNumber  String   @unique
+  candidateName      String
+  courseCode         String
+  issuedAt           DateTime
+  status             String
+  qrValidationHash   String
+  verificationCount  Int      @default(0)
+  lastVerifiedAt     DateTime?
+  updatedAt          DateTime @updatedAt
+
+  auditLogs          VerificationAuditLog[]
+
+  @@index([certificateNumber])
+}
+
+model VerificationAuditLog {
+  id                   String             @id @default(uuid())
+  verificationRecordId String
+  verifierIp           String?
+  verifierUserAgent    String?
+  channel              String             @default("PUBLIC_PORTAL")
+  verifiedAt           DateTime           @default(now())
+  record               VerificationRecord @relation(fields: [verificationRecordId], references: [id])
+}

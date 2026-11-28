@@ -1,0 +1,49 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum WorkflowStatus {
+  PENDING_DISTRICT_REVIEW_1
+  PENDING_DISTRICT_REVIEW_2
+  PENDING_QUALITY_REVIEW
+  PENDING_STATE_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+model WorkflowInstance {
+  id              String         @id @default(uuid())
+  candidateId     String
+  batchId         String
+  courseCode      String
+  centerId        String
+  districtId      String
+  status          WorkflowStatus @default(PENDING_DISTRICT_REVIEW_1)
+  version         Int            @default(1)
+  currentAssignee String?
+  metadata        Json?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  history         WorkflowHistory[]
+
+  @@index([status])
+  @@index([candidateId])
+}
+
+model WorkflowHistory {
+  id          String           @id @default(uuid())
+  workflowId  String
+  fromStatus  WorkflowStatus
+  toStatus    WorkflowStatus
+  actorId     String
+  actorRole   String
+  comments    String?
+  createdAt   DateTime         @default(now())
+  workflow    WorkflowInstance @relation(fields: [workflowId], references: [id])
+}

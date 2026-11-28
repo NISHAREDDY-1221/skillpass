@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+*.log
+coverage/
+.DS_Store
+.prisma/client
+storage/certificates/
+*.pdf
+secrets/
+.env.*
+!.env.example

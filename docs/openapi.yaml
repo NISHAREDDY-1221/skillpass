@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: SkillPass National Certificate Platform API
+  description: Public and B2B API specification for certificate issuance, workflow approval, public verification, and partner bulk lookups.
+  version: 1.0.0
+servers:
+  - url: http://localhost:4001
+    description: Identity Service
+  - url: http://localhost:4002
+    description: Workflow Service
+  - url: http://localhost:4003
+    description: Certificate Service
+  - url: http://localhost:4005
+    description: Public Verification Service
+  - url: http://localhost:4006
+    description: Partner B2B Service
+
+paths:
+  /api/auth/login:
+    post:
+      summary: User Authentication
+      description: Authenticates user credentials and returns a JWT Bearer token with RBAC role and tenant tenancy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: rahul.sharma@example.com
+                password:
+                  type: string
+                  example: password123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    type: object
+
+  /api/certificates/{certNumber}/download:
+    get:
+      summary: Authenticated Certificate PDF Download
+      description: Downloads the authoritative certificate PDF from the private volume. Requires valid JWT Bearer token. Candidates can only download their own certificate; officers can download any certificate.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: certNumber
+          in: path
+          required: true
+          schema:
+            type: string
+            example: CERT-2026-COUR-GOV_IN_2
+      responses:
+        '200':
+          description: PDF binary stream
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Missing or invalid authorization token
+        '403':
+          description: Access denied (candidate ownership violation)
+        '404':
+          description: Certificate not found or PDF missing on volume
+
+  /api/verify/{certNumber}:
+    get:
+      summary: Public Certificate Verification (No Login Required)
+      description: Queries the independent, decoupled verification read-model. Privacy-safe masking is applied to candidate names.
+      parameters:
+        - name: certNumber
+          in: path
+          required: true
+          schema:
+            type: string
+            example: CERT-2026-COUR-GOV_IN_2
+      responses:
+        '200':
+          description: Verification outcome
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  certificateNumber:
+                    type: string
+                  status:
+                    type: string
+                    enum: [VALID, REVOKED, REPLACED, NOT_FOUND]
+                  candidate:
+                    type: string
+                    example: R***l S****a
+                  courseCode:
+                    type: string
+                  issuedAt:
+                    type: string
+                  verifiedCount:
+                    type: integer
+
+  /api/partner/bulk-verify:
+    post:
+      summary: Partner High-Throughput Bulk Verification
+      description: Validates up to 1,000 certificates in a single SQL operation. Authenticated via X-API-Key with Redis rate limiting.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [certificateNumbers]
+              properties:
+                certificateNumbers:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 1000
+      responses:
+        '200':
+          description: Bulk verification results
+        '429':
+          description: Rate limit exceeded
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key

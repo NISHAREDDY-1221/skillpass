@@ -1,0 +1,210 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skillpass-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skillpass_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillpass_secure_pass_2026}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/docker/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skillpass_admin}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: skillpass-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: skillpass-rabbitmq
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-skillpass_user}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: services/identity-service/Dockerfile
+    container_name: skillpass-identity-service
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: 4001
+      NODE_ENV: production
+      DATABASE_URL: postgresql://identity_user:identity_pass_2026@postgres:5432/identity_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-skillpass_user}:${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-super_secret_skillpass_jwt_key_development_32chars_min}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  workflow-service:
+    build:
+      context: .
+      dockerfile: services/workflow-service/Dockerfile
+    container_name: skillpass-workflow-service
+    ports:
+      - "4002:4002"
+    environment:
+      PORT: 4002
+      NODE_ENV: production
+      DATABASE_URL: postgresql://workflow_user:workflow_pass_2026@postgres:5432/workflow_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-skillpass_user}:${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-super_secret_skillpass_jwt_key_development_32chars_min}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  certificate-service:
+    build:
+      context: .
+      dockerfile: services/certificate-service/Dockerfile
+    container_name: skillpass-certificate-service
+    ports:
+      - "4003:4003"
+    environment:
+      PORT: 4003
+      NODE_ENV: production
+      DATABASE_URL: postgresql://certificate_user:certificate_pass_2026@postgres:5432/certificate_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-skillpass_user}:${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-super_secret_skillpass_jwt_key_development_32chars_min}
+      STORAGE_DIR: /app/storage/certificates
+    volumes:
+      - certificate_storage:/app/storage/certificates
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    container_name: skillpass-notification-service
+    ports:
+      - "4004:4004"
+    environment:
+      PORT: 4004
+      NODE_ENV: production
+      DATABASE_URL: postgresql://notification_user:notification_pass_2026@postgres:5432/notification_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-skillpass_user}:${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-super_secret_skillpass_jwt_key_development_32chars_min}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  verification-service:
+    build:
+      context: .
+      dockerfile: services/verification-service/Dockerfile
+    container_name: skillpass-verification-service
+    ports:
+      - "4005:4005"
+    environment:
+      PORT: 4005
+      NODE_ENV: production
+      DATABASE_URL: postgresql://verification_user:verification_pass_2026@postgres:5432/verification_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-skillpass_user}:${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-super_secret_skillpass_jwt_key_development_32chars_min}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  partner-service:
+    build:
+      context: .
+      dockerfile: services/partner-service/Dockerfile
+    container_name: skillpass-partner-service
+    ports:
+      - "4006:4006"
+    environment:
+      PORT: 4006
+      NODE_ENV: production
+      DATABASE_URL: postgresql://partner_user:partner_pass_2026@postgres:5432/partner_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-skillpass_user}:${RABBITMQ_DEFAULT_PASS:-skillpass_rmq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-super_secret_skillpass_jwt_key_development_32chars_min}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    container_name: skillpass-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      PORT: 5173
+    depends_on:
+      - identity-service
+      - workflow-service
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  certificate_storage:

@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@skillpass/contracts": ["packages/contracts/src/index.ts"],
+      "@skillpass/logger": ["packages/logger/src/index.ts"],
+      "@skillpass/auth": ["packages/auth/src/index.ts"],
+      "@skillpass/messaging": ["packages/messaging/src/index.ts"]
+    }
+  }
+}
